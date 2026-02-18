@@ -1,0 +1,23 @@
+{
+  "name": "pos-mvp",
+  "version": "1.0.0",
+  "description": "Sistema de Punto de Venta MVP - Desplegable en Vercel con Neon PostgreSQL",
+  "main": "api/index.js",
+  "scripts": {
+    "start": "node api/index.js",
+    "dev": "nodemon api/index.js",
+    "seed": "node scripts/run-seed.js",
+    "seed:force": "node scripts/run-seed.js --force"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "pg": "^8.11.3",
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

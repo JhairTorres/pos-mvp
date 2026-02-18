@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POS MVP – Sistema de Punto de Venta</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-icon">🛒</span>
+      <span class="brand-name">POS MVP</span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="#" class="nav-item active" data-page="dashboard"><span>📊</span> Dashboard</a></li>
+      <li><a href="#" class="nav-item" data-page="ventas"><span>💰</span> Nueva Venta</a></li>
+      <li><a href="#" class="nav-item" data-page="inventario"><span>📦</span> Inventario</a></li>
+      <li><a href="#" class="nav-item" data-page="clientes"><span>👥</span> Clientes</a></li>
+      <li><a href="#" class="nav-item" data-page="reportes"><span>📈</span> Reportes</a></li>
+    </ul>
+    <div class="sidebar-footer">v1.0 MVP</div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+    <header class="topbar">
+      <button id="toggleSidebar" class="btn-icon">☰</button>
+      <h1 id="pageTitle">Dashboard</h1>
+      <div class="topbar-right">
+        <span id="clockDisplay" class="clock"></span>
+      </div>
+    </header>
+
+    <!-- DASHBOARD -->
+    <section id="page-dashboard" class="page active">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Ventas Hoy</div>
+          <div class="stat-value" id="statVentasHoy">$0</div>
+          <div class="stat-sub" id="statNumVentasHoy">0 transacciones</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Ventas del Mes</div>
+          <div class="stat-value" id="statVentasMes">$0</div>
+          <div class="stat-sub" id="statNumVentasMes">0 transacciones</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Clientes Registrados</div>
+          <div class="stat-value" id="statClientes">0</div>
+          <div class="stat-sub">clientes activos</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Productos en Stock</div>
+          <div class="stat-value" id="statProductos">0</div>
+          <div class="stat-sub" id="statBajoStock">0 bajo stock</div>
+        </div>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>Ventas Últimos 7 Días</h3>
+          <canvas id="chartVentasDiarias"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Top 5 Productos</h3>
+          <canvas id="chartTopProductos"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- NUEVA VENTA -->
+    <section id="page-ventas" class="page">
+      <div class="venta-layout">
+        <!-- Búsqueda y carrito -->
+        <div class="venta-panel-left">
+          <div class="search-bar">
+            <input type="text" id="searchProducto" placeholder="Buscar producto por nombre o código..." autocomplete="off"/>
+            <div id="searchResults" class="search-dropdown"></div>
+          </div>
+          <div class="cart-header">
+            <h3>Carrito de Compras</h3>
+            <button class="btn btn-danger btn-sm" id="btnLimpiarCarrito">Limpiar</button>
+          </div>
+          <table class="cart-table">
+            <thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Subtotal</th><th></th></tr></thead>
+            <tbody id="cartBody"></tbody>
+          </table>
+          <div class="cart-totals">
+            <div class="total-row"><span>Subtotal:</span><span id="subtotalDisplay">$0.00</span></div>
+            <div class="total-row"><span>IVA (19%):</span><span id="ivaDisplay">$0.00</span></div>
+            <div class="total-row total-final"><span>TOTAL:</span><span id="totalDisplay">$0.00</span></div>
+          </div>
+        </div>
+        <!-- Panel de pago -->
+        <div class="venta-panel-right">
+          <h3>Datos de Venta</h3>
+          <div class="form-group">
+            <label>Cliente</label>
+            <select id="selectCliente">
+              <option value="">-- Cliente Ocasional --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Método de Pago</label>
+            <div class="payment-methods">
+              <label class="pay-method active" data-method="efectivo">
+                <input type="radio" name="metodo" value="efectivo" checked/> 💵 Efectivo
+              </label>
+              <label class="pay-method" data-method="tarjeta">
+                <input type="radio" name="metodo" value="tarjeta"/> 💳 Tarjeta
+              </label>
+              <label class="pay-method" data-method="transferencia">
+                <input type="radio" name="metodo" value="transferencia"/> 🏦 Transferencia
+              </label>
+            </div>
+          </div>
+          <div class="form-group" id="cambioGroup" style="display:none">
+            <label>Monto Recibido</label>
+            <input type="number" id="montoRecibido" placeholder="0.00" min="0"/>
+            <div class="cambio-display">Cambio: <strong id="cambioDisplay">$0.00</strong></div>
+          </div>
+          <button class="btn btn-primary btn-block" id="btnProcesarVenta" disabled>
+            Procesar Venta
+          </button>
+        </div>
+      </div>
+      <!-- Modal Factura -->
+      <div id="modalFactura" class="modal" style="display:none">
+        <div class="modal-content">
+          <div class="invoice" id="invoiceContent"></div>
+          <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="window.print()">🖨️ Imprimir</button>
+            <button class="btn btn-primary" id="btnCerrarFactura">Nueva Venta</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INVENTARIO -->
+    <section id="page-inventario" class="page">
+      <div class="page-actions">
+        <h2>Gestión de Inventario</h2>
+        <button class="btn btn-primary" id="btnNuevoProducto">+ Nuevo Producto</button>
+      </div>
+      <div class="filters">
+        <input type="text" id="filterInventario" placeholder="Buscar producto..."/>
+        <select id="filterCategoria">
+          <option value="">Todas las categorías</option>
+        </select>
+      </div>
+      <table class="data-table" id="tablaInventario">
+        <thead><tr><th>Código</th><th>Nombre</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody id="inventarioBody"></tbody>
+      </table>
+      <!-- Modal Producto -->
+      <div id="modalProducto" class="modal" style="display:none">
+        <div class="modal-content modal-sm">
+          <h3 id="modalProductoTitle">Nuevo Producto</h3>
+          <form id="formProducto">
+            <input type="hidden" id="prodId"/>
+            <div class="form-group"><label>Código</label><input type="text" id="prodCodigo" required/></div>
+            <div class="form-group"><label>Nombre</label><input type="text" id="prodNombre" required/></div>
+            <div class="form-group"><label>Categoría</label><input type="text" id="prodCategoria" required/></div>
+            <div class="form-group"><label>Precio Venta</label><input type="number" id="prodPrecio" step="0.01" min="0" required/></div>
+            <div class="form-group"><label>Stock Actual</label><input type="number" id="prodStock" min="0" required/></div>
+            <div class="form-group"><label>Stock Mínimo</label><input type="number" id="prodStockMin" min="0" value="5" required/></div>
+            <div class="modal-actions">
+              <button type="button" class="btn btn-secondary" id="btnCancelarProducto">Cancelar</button>
+              <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLIENTES -->
+    <section id="page-clientes" class="page">
+      <div class="page-actions">
+        <h2>Gestión de Clientes</h2>
+        <button class="btn btn-primary" id="btnNuevoCliente">+ Nuevo Cliente</button>
+      </div>
+      <table class="data-table">
+        <thead><tr><th>ID</th><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Compras</th><th>Total Gastado</th><th>Acciones</th></tr></thead>
+        <tbody id="clientesBody"></tbody>
+      </table>
+      <!-- Modal Cliente -->
+      <div id="modalCliente" class="modal" style="display:none">
+        <div class="modal-content modal-sm">
+          <h3 id="modalClienteTitle">Nuevo Cliente</h3>
+          <form id="formCliente">
+            <input type="hidden" id="clienteId"/>
+            <div class="form-group"><label>Nombre</label><input type="text" id="clienteNombre" required/></div>
+            <div class="form-group"><label>Email</label><input type="email" id="clienteEmail"/></div>
+            <div class="form-group"><label>Teléfono</label><input type="tel" id="clienteTelefono"/></div>
+            <div class="form-group"><label>Dirección</label><input type="text" id="clienteDireccion"/></div>
+            <div class="modal-actions">
+              <button type="button" class="btn btn-secondary" id="btnCancelarCliente">Cancelar</button>
+              <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- REPORTES -->
+    <section id="page-reportes" class="page">
+      <div class="page-actions">
+        <h2>Reportes</h2>
+        <div class="report-filters">
+          <select id="reportTipo">
+            <option value="diario">Reporte Diario</option>
+            <option value="mensual">Reporte Mensual</option>
+          </select>
+          <input type="date" id="reportFecha"/>
+          <button class="btn btn-primary" id="btnGenerarReporte">Generar</button>
+        </div>
+      </div>
+      <div id="reporteContent" class="reporte-grid"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="/js/app.js"></script>
+</body>
+</html>
